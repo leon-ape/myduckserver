@@ -207,6 +207,28 @@ wait_ready() {
   postgres 'SELECT 1' >/dev/null
 }
 
+wait_initialization_ready() {
+  local mysql_marker=""
+  local postgres_marker=""
+
+  for _ in $(seq 1 60); do
+    mysql_marker="$(
+      mysql 'SELECT marker FROM task32_mysql.init_probe WHERE id = 1' 2>/dev/null || true
+    )"
+    postgres_marker="$(
+      postgres_scalar 'SELECT marker FROM public.task32_init_probe WHERE id = 1' 2>/dev/null || true
+    )"
+    if [[ "$mysql_marker" == "mysql-init" && "$postgres_marker" == "postgres-init" ]]; then
+      return 0
+    fi
+    sleep 2
+  done
+
+  echo "FAIL: initialization markers were not readable within 120 seconds" >&2
+  [[ "$(mysql 'SELECT marker FROM task32_mysql.init_probe WHERE id = 1')" == "mysql-init" ]]
+  [[ "$(postgres_scalar 'SELECT marker FROM public.task32_init_probe WHERE id = 1')" == "postgres-init" ]]
+}
+
 assert_all_markers() {
   [[ "$(mysql 'SELECT marker FROM task32_mysql.init_probe WHERE id = 1')" == "mysql-init" ]]
   [[ "$(postgres_scalar 'SELECT marker FROM public.task32_init_probe WHERE id = 1')" == "postgres-init" ]]
@@ -217,7 +239,7 @@ assert_all_markers() {
 start_container \
   -v "$mysql_init:/docker-entrypoint-initdb.d/mysql/task32.sql:ro" \
   -v "$postgres_init:/docker-entrypoint-initdb.d/postgres/task32.sql:ro"
-wait_ready
+wait_initialization_ready
 mysql 'SELECT 1' >/dev/null
 postgres 'SELECT 1' >/dev/null
 echo "PASS[product]: MySQL and Postgres startup and basic queries"
