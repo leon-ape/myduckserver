@@ -1,0 +1,35 @@
+name: Task 23 Image Acceptance
+
+on:
+  push:
+    branches:
+      - task23-acceptance-9767800a
+
+permissions:
+  contents: read
+
+jobs:
+  acceptance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out acceptance harness
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
+
+      - name: Run frozen image acceptance
+        env:
+          EXPECTED_DIGEST: sha256:2ee69fce4bfc85adaf53e21584540017ee91e0fa9e7a79bb6c3241ea665646a6
+        run: |
+          chmod +x .github/scripts/task23-image-acceptance.sh
+          .github/scripts/task23-image-acceptance.sh 2>&1 | tee task23-acceptance-result.txt
+
+      - name: Upload acceptance evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: task23-image-acceptance-result
+          path: task23-acceptance-result.txt
+          retention-days: 30
