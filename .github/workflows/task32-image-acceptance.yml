@@ -1,0 +1,42 @@
+name: Task 32 DuckDB v1.5.5 Image Acceptance
+
+on:
+  push:
+    branches:
+      - task32-acceptance-c96fe9096
+
+permissions:
+  contents: read
+
+jobs:
+  acceptance:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Check out frozen acceptance harness
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
+
+      - name: Run one immutable-digest acceptance
+        env:
+          EXPECTED_DIGEST: sha256:fddbbf0e7fff3013202d054216c829b20ff3d34f6e20b93e64f24fa6d6a7de13
+          EXPECTED_AMD64_DIGEST: sha256:8d4d8f503a68993bba625feea48a8a0fd246206b5601ef706cd86bde8088351d
+          EXPECTED_ARM64_DIGEST: sha256:fa330dee8ae3f49dfc89780cf5c8524e88c73d964448edc186535cea03002d0d
+          EXPECTED_BASELINE_DIGEST: sha256:3e3e7d7974faf47b7350753c64c93ff778e307d9721da44e9ea4a6586d35e9ab
+          EXPECTED_LATEST_DIGEST: sha256:2a1dca739af0a9cb97f123a4f722145f10dac22790b5cea446dbe884a38f99b9
+          TASK32_EVIDENCE_DIR: task32-evidence
+        run: |
+          set -o pipefail
+          mkdir -p task32-evidence
+          chmod +x .github/scripts/task32-image-acceptance.sh
+          .github/scripts/task32-image-acceptance.sh 2>&1 | tee task32-evidence/result.txt
+
+      - name: Upload task 32 evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: task32-duckdb-v1.5.5-image-acceptance
+          path: task32-evidence
+          retention-days: 30
