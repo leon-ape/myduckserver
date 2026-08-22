@@ -90,7 +90,7 @@ docker run -d --name "$container" \
   "$image_ref" >/dev/null
 
 mysql() {
-  docker exec "$container" mysqlsh --sql --host 127.0.0.1 --port 3306 --user root --no-password --raw --batch --skip-column-names --execute "$1"
+  docker exec "$container" mysqlsh --sql --host 127.0.0.1 --port 3306 --user root --no-password --result-format=tabbed --execute "$1" | tail -n 1
 }
 postgres() {
   docker exec "$container" env PGPASSWORD= psql -h 127.0.0.1 -p 5432 -U postgres -d myduck -X -A -t -c "$1"
